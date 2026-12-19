@@ -372,6 +372,37 @@ if (engines.includes('chromium')) {
     await ready(page, 'JPEG (无损)');
   }));
 
+  test('chromium: resampling changes only re-encode scaled crops', () => open('chromium', async (page) => {
+    const fixture = await imageFixture(page, 'native.png', 3, 1, ['red', 'blue', 'green']);
+    await page.locator('#fileInput').setInputFiles(fixture);
+    await ready(page, '3×1 · PNG');
+    await type(page, '#inpCropW', 2);
+    await ready(page, '2×1 · PNG');
+    await page.evaluate(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      window.encodes = 0;
+      HTMLCanvasElement.prototype.toBlob = function (...args) {
+        window.encodes++;
+        return encode.apply(this, args);
+      };
+    });
+    await on(page, 'resize');
+    const resample = page.locator('#selResample');
+    await resample.selectOption('pixelated');
+    await ready(page, '2×1 · PNG');
+    assert.equal(await page.evaluate(() => window.encodes), 0);
+    await click(page, '#btnLockAspect');
+    await type(page, '#inpResizeW', 6);
+    await ready(page, '6×1 · PNG');
+    const pixels = await readPixels(page, (await download(page)).bytes, 'png');
+    assert.deepEqual(pixels.bytes.slice(8, 12), [255, 0, 0, 255]);
+    await resample.selectOption('medium');
+    await ready(page, '6×1 · PNG');
+    assert.equal(await page.evaluate(() => window.encodes), 2);
+    const smooth = await readPixels(page, (await download(page)).bytes, 'png');
+    assert.notDeepEqual(smooth.bytes, pixels.bytes);
+  }));
+
   test('chromium: stale compare image and superseded encodes cannot publish', { timeout: 45000 }, () => open('chromium', async (page) => {
     await page.locator('#fileInput').setInputFiles(await imageFixture(page, 'race.png', 3, 1, ['red', 'green', 'blue']));
     await ready(page, '3×1 · PNG');

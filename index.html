@@ -4887,7 +4887,8 @@
         return JSON.stringify([
           imageSerial, state.rotation, state.flipH, state.flipV,
           Math.round(state.cropX), Math.round(state.cropY), Math.round(state.cropW), Math.round(state.cropH),
-          outW, outH, state.outputFormat, usesMatte ? state.matteColor : "", state.resampleQuality,
+          outW, outH, state.outputFormat, usesMatte ? state.matteColor : "",
+          outW === state.cropW && outH === state.cropH ? "" : state.resampleQuality,
           isLossy ? state.compressionQuality : "lossless"
         ]);
       }
