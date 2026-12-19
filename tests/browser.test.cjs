@@ -77,6 +77,34 @@ function withJpegOrientation(jpeg, orientation) {
 }
 
 for (const engine of engines) {
+  test(`${engine}: half-pixel drags keep the opposite crop corner fixed`, () => open(engine, async (page) => {
+    const fixture = await imageFixture(page, 'anchor.png', 32, 32, []);
+    await page.locator('#fileInput').setInputFiles(fixture);
+    await ready(page, '32×32 · PNG');
+    await type(page, '#inpCropW', 16);
+    await type(page, '#inpCropH', 16);
+    await click(page, '#btnCenterCrop');
+    // Use exact fractional stage coordinates, independent of mouse event rounding.
+    const crop = await page.evaluate(() => {
+      const handle = document.querySelector('.crop-handle[data-dir="nw"]');
+      const stage = document.querySelector('#canvasStageInner');
+      const { left, top } = document.querySelector('#cropBox').getBoundingClientRect();
+      const send = (type, dx, dy) => handle.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, isPrimary: true, pointerId: 42,
+        clientX: Math.round(left) + dx * stage.clientWidth / 32,
+        clientY: Math.round(top) + dy * stage.clientHeight / 32
+      }));
+      send('pointerdown', 0, 0);
+      send('pointermove', 2.5, 3.5);
+      send('pointerup', 2.5, 3.5);
+      return ['X', 'Y', 'W', 'H'].map(axis => Number(document.querySelector(`#inpCrop${axis}`).value));
+    });
+    const [x, y, w, h] = crop;
+    assert.deepEqual([w, h], [14, 13]);
+    assert.deepEqual([x + w, y + h], [24, 24]);
+    await ready(page, '14×13 · PNG');
+  }));
+
   test(`${engine}: pixel crop, resize, rotations, BMP matte, and comparison`, { timeout: 45000 }, () => open(engine, async (page) => {
     const fixture = await imageFixture(page, 'edges.png', 3, 2, ['red', '#00ff00', 'red', 'blue', null, 'white']);
     await page.locator('#fileInput').setInputFiles(fixture);

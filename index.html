@@ -4602,8 +4602,6 @@
             const minBoxW = Math.min(roomW, roomH * lockedRatio, Math.max(minW, minH * lockedRatio));
             if (nw < minBoxW) { nw = minBoxW; nh = nw / lockedRatio; }
 
-            if (anchorRight) nx = right - nw;
-            if (anchorBottom) ny = bottom - nh;
             if (dir === "n" || dir === "s") nx = Math.max(0, Math.min(state.rotW - nw, initCropX)); // keep horizontally anchored
             if (dir === "e" || dir === "w") ny = Math.max(0, Math.min(state.rotH - nh, initCropY));
           }
@@ -4611,6 +4609,9 @@
 
         const nextW = Math.max(1, Math.min(state.rotW, Math.round(nw)));
         const nextH = Math.max(1, Math.min(state.rotH, Math.round(nh)));
+        // Rounding both the origin and size up at half pixels would move the fixed edge.
+        if (dir.includes("w")) nx = initCropX + initCropW - nextW;
+        if (dir.includes("n")) ny = initCropY + initCropH - nextH;
         const nextX = Math.max(0, Math.min(state.rotW - nextW, Math.round(nx)));
         const nextY = Math.max(0, Math.min(state.rotH - nextH, Math.round(ny)));
         if (nextX === state.cropX && nextY === state.cropY && nextW === state.cropW && nextH === state.cropH) return;
