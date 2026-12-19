@@ -440,7 +440,8 @@ if (engines.includes('chromium')) {
     });
     await on(page, 'exif');
     await type(page, '#exifArtist', 'Edited artist');
-    await page.waitForFunction(() => document.querySelector('#m3Snackbar').textContent.includes('无法写入 EXIF'));
+    await page.waitForFunction(() => document.querySelector('#exportSpecSummary').textContent.includes('EXIF 写入失败'));
+    assert.match(await page.locator('#m3Snackbar').textContent(), /fixture read failure/);
     assert.equal(await page.locator('#btnDownloadExport').isDisabled(), true);
     await click(page, 'label:has(#chkStripExif)');
     assert.equal(await page.locator('#chkStripExif').isChecked(), true);
