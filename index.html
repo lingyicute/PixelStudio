@@ -4973,7 +4973,14 @@
         } finally {
           if (outCanvas.width || outCanvas.height) releaseCanvas(outCanvas);
         }
-        if (seq !== encodeSeq) return;
+        if (seq !== encodeSeq) {
+          // EXIF may have changed while toBlob was running. Keep matching pixels only;
+          // the latest request must still process metadata before enabling download.
+          if (rawBlob?.type === requestedFormat && pixelKey === buildPixelKey(state.targetW, state.targetH)) {
+            rawEncodeCache = { key: pixelKey, blob: rawBlob };
+          }
+          return;
+        }
         if (!rawBlob) throw new Error("输出尺寸过大或内存不足，请降低目标尺寸");
         if (rawBlob.type !== requestedFormat) {
           if (rawBlob.type !== "image/png" || requestedFormat === "image/png") {

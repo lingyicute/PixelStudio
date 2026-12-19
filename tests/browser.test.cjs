@@ -458,6 +458,29 @@ if (engines.includes('chromium')) {
     await page.evaluate(() => window.pendingEncodes[2].release());
   }));
 
+  test('chromium: EXIF edits during compression reuse the pixels but publish only the latest metadata', () => open('chromium', async (page) => {
+    await page.locator('#fileInput').setInputFiles(await imageFixture(page, 'edit.png', 3, 1, ['red', 'green', 'blue']));
+    await ready(page, '3×1 · PNG');
+    await page.evaluate(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      window.encodes = 0;
+      HTMLCanvasElement.prototype.toBlob = function (cb, ...args) {
+        if (++window.encodes !== 1) return encode.call(this, cb, ...args);
+        return encode.call(this, blob => { window.finishPixels = () => cb(blob); }, ...args);
+      };
+    });
+    await type(page, '#inpCropW', 2);
+    await page.waitForFunction(() => typeof window.finishPixels === 'function');
+    await on(page, 'exif');
+    await type(page, '#exifArtist', 'Updated during compression');
+    assert.ok(await page.locator('#btnDownloadExport').isDisabled());
+    await page.evaluate(() => window.finishPixels());
+    await ready(page, '2×1 · PNG');
+    const { bytes } = await download(page);
+    assert.ok(bytes.includes(Buffer.from('Updated during compression')));
+    assert.equal(await page.evaluate(() => window.encodes), 1);
+  }));
+
   test('chromium: metadata failures cannot export the cached unverified bytes', { timeout: 30000 }, () => open('chromium', async (page) => {
     await page.locator('#fileInput').setInputFiles(await imageFixture(page, 'private.png', 2, 1, ['red', 'blue']));
     await ready(page, 'PNG');
