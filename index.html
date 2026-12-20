@@ -4513,6 +4513,11 @@
         }
         w = Math.max(1, Math.min(state.rotW, Math.round(w)));
         h = Math.max(1, Math.min(state.rotH, Math.round(h)));
+        if (e.shiftKey && lockedRatio) {
+          // Recomputing a rounded ratio at a limit can turn an expand key into a shrink (31×17 → 30×17).
+          const grow = e.key === "ArrowRight" || e.key === "ArrowDown";
+          if (grow ? w < state.cropW || h < state.cropH : w > state.cropW || h > state.cropH) return;
+        }
         x = Math.max(0, Math.min(state.rotW - w, Math.round(x)));
         y = Math.max(0, Math.min(state.rotH - h, Math.round(y)));
         if (x === state.cropX && y === state.cropY && w === state.cropW && h === state.cropH) return;

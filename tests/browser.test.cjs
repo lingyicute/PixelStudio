@@ -97,6 +97,21 @@ for (const engine of engines) {
     await ready(page, '31×17 · PNG');
   }));
 
+  test(`${engine}: growing a locked crop at the bottom cannot shrink it`, () => open(engine, async (page) => {
+    const fixture = await imageFixture(page, 'boundary.png', 31, 31, []);
+    await page.locator('#fileInput').setInputFiles(fixture);
+    await ready(page, '31×31 · PNG');
+    await click(page, '[data-ratio="16:9"]');
+    await type(page, '#inpCropY', 14);
+    await ready(page, '31×17 · PNG');
+    const box = page.locator('#cropBox');
+    await box.press('Shift+ArrowDown');
+    assert.equal(await page.inputValue('#inpCropW'), '31');
+    assert.equal(await page.inputValue('#inpCropH'), '17');
+    await box.press('Shift+ArrowUp');
+    await ready(page, '28×16 · PNG');
+  }));
+
   test(`${engine}: half-pixel drags keep the opposite crop corner fixed`, () => open(engine, async (page) => {
     const fixture = await imageFixture(page, 'anchor.png', 32, 32, []);
     await page.locator('#fileInput').setInputFiles(fixture);
