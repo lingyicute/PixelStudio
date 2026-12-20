@@ -3044,16 +3044,25 @@
             list.push({ tag, type, count, data: Uint8Array.from(bytes) });
           };
           const gcd = (x, y) => (y ? gcd(y, x % y) : x);
-          const addRational = (list, tag, floatVal, scale = 10000, allowUnitFraction = false) => {
+          const addRational = (list, tag, floatVal, scale = 10000, isExposure = false) => {
             if (!(floatVal > 0) || !Number.isFinite(floatVal)) return;
             let num;
             let den;
-            const unitDen = allowUnitFraction ? this._unitFractionDenominator(floatVal) : 0;
+            const unitDen = isExposure ? this._unitFractionDenominator(floatVal) : 0;
             if (unitDen) {
               num = 1;
               den = unitDen;
             } else {
               den = Math.max(1, Math.min(scale, Math.floor(0xffffffff / floatVal)));
+              // Prefer an exact decimal shutter speed (e.g. 3/10) over a rounded multiple of 1/UINT32_MAX.
+              if (isExposure) {
+                for (let d = 1; d < den; d *= 10) {
+                  if (Math.round(floatVal * d) / d === floatVal) {
+                    den = d;
+                    break;
+                  }
+                }
+              }
               num = Math.round(floatVal * den);
               const g = gcd(num, den);
               if (g > 1) { num /= g; den /= g; }

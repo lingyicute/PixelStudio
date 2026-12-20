@@ -262,6 +262,14 @@ test('DateTimeDigitized outranks modification time if DateTimeOriginal is absent
   assert.equal(exif.normalizeDate('2023-02-29'), '');
 });
 
+test('Decimal shutter speeds keep their exact value through EXIF export', async () => {
+  for (const [input, expected] of [['0.3', '0.3'], ['1.3', '1.3'], ['0.499', '0.499'],
+    ['8.031e-3', '0.008031'], ['7200.125', '7200.125']]) {
+    const tiff = exif.buildTiffBuffer({ exposureTime: input });
+    assert.equal((await parse(png(pngChunk('eXIf', tiff)))).exposureTime, expected);
+  }
+});
+
 test('Shutter values close to a unit fraction are not rounded to it', async () => {
   assert.equal(exif.canonicalExposure('1/32000 s'), '1/32000');
   assert.equal(exif.canonicalExposure('0.499'), '0.499');
