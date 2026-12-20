@@ -4618,9 +4618,9 @@
             nh = maxBottom - ny;
           }
 
-          // At the starting edge, keep both original integers: reversing a rounded ratio
-          // can lose a pixel (31×17 at 16:9 would become 30×17).
-          if (lockedRatio && (nw !== initCropW || nh !== initCropH)) {
+          // While the handle still rounds to its starting pixel, keep both original integers:
+          // reversing a rounded ratio can lose a pixel (31×17 at 16:9 would become 30×17).
+          if (lockedRatio && (Math.round(nw) !== initCropW || Math.round(nh) !== initCropH)) {
             const anchorRight = dir.includes("w");  // dragging a west handle keeps the right edge fixed
             const anchorBottom = dir.includes("n"); // dragging a north handle keeps the bottom edge fixed
             const right = initCropX + initCropW;
