@@ -168,6 +168,32 @@ test('WebP inserts EXIF before XMP, keeps alpha, and validates padding', () => {
   assert.throws(() => exif.injectWebpExif(webp(badPadding), true), /WebP/);
 });
 
+test('WebP Blob edits reuse consecutive padded chunks and omit bytes outside RIFF', async () => {
+  const alpha = riffChunk('ALPH', Buffer.from([0, 1, 2]));
+  const image = riffChunk('VP8 ', Buffer.alloc(4097));
+  const base = webp(riffChunk('VP8X', Buffer.from([0x10, ...Buffer.alloc(9)])), alpha, image);
+  const tagged = exif.injectWebpExif(base, false, { artist: 'Old' }, 1, 1);
+  const trailing = Buffer.concat([base, ascii('tail')]);
+  for (const input of [base, tagged, trailing, Buffer.concat([tagged, ascii('tail')])]) {
+    const bytes = Buffer.concat([Buffer.alloc(7), input]).subarray(7);
+    for (const strip of [false, true]) {
+      const blob = new Blob([bytes], { type: 'image/webp' });
+      const spans = [];
+      blob.slice = (...args) => {
+        spans.push(args.slice(0, 2));
+        return Blob.prototype.slice.apply(blob, args);
+      };
+      const meta = { artist: 'New' };
+      const expected = exif.injectWebpExif(bytes, strip, meta, 1, 1);
+      const result = exif.injectWebpExif(bytes, strip, meta, 1, 1, blob);
+      assert.equal(result.type, blob.type);
+      assert.deepEqual(Buffer.from(await result.arrayBuffer()), Buffer.from(expected));
+      if (strip && input === base) assert.equal(result, blob);
+      else assert.deepEqual(spans, [[strip && input === trailing ? 0 : 30, base.length]]);
+    }
+  }
+});
+
 test('JPEG and PNG Blob edits match byte edits and reuse unchanged image spans', async () => {
   for (const [type, base, edit] of [
     ['image/jpeg', jpeg(), exif.processJpegBytes.bind(exif)],
