@@ -4582,8 +4582,9 @@
             nh = maxBottom - ny;
           }
 
-          // Enforce locked aspect ratio if selected (anchor = the edge/corner opposite to the dragged one)
-          if (lockedRatio) {
+          // At the starting edge, keep both original integers: reversing a rounded ratio
+          // can lose a pixel (31×17 at 16:9 would become 30×17).
+          if (lockedRatio && (nw !== initCropW || nh !== initCropH)) {
             const anchorRight = dir.includes("w");  // dragging a west handle keeps the right edge fixed
             const anchorBottom = dir.includes("n"); // dragging a north handle keeps the bottom edge fixed
             const right = initCropX + initCropW;
